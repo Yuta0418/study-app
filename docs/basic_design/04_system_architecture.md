@@ -21,8 +21,8 @@
 
 - フロントエンド：Blade + Vue（部分導入）
 - バックエンド：Laravel
-- データベース：MySQL
-- デプロイ先：AWS（予定）
+- デプロイ先：Render（Docker、Webデモ）
+- データベース：NeonのPostgreSQL（Webデモ）、SQLite（ローカルの既定）、MySQL（Sail）
 
 ---
 
@@ -37,9 +37,11 @@ flowchart LR
         Browser[Webブラウザ]
     end
 
-    subgraph AWS
+    subgraph Render
         WebServer[Laravelアプリケーション]
-        DB[(MySQL)]
+    end
+    subgraph Neon
+        DB[(PostgreSQL)]
     end
 
     User --> Browser
@@ -57,8 +59,7 @@ flowchart LR
 | ------------------ | ---------------------- |
 | アーキテクチャ方式 | MVC                    |
 | フロント構成       | Blade + Vue（部分SPA） |
-| API方式            | 一部JSON API           |
-| データ形式         | JSON                   |
+| 分析データの受け渡し | 集計結果をJSONとしてHTMLに埋め込み、Vueで描画 |
 | ORM                | Eloquent               |
 
 ---
@@ -79,7 +80,7 @@ flowchart LR
 - 画面レンダリング
 - フォーム入力制御
 - 分析データの可視化
-- API通信（分析画面のみ）
+- 分析画面に埋め込まれた集計結果の読み込み
 
 ---
 
@@ -98,7 +99,7 @@ flowchart LR
 - バリデーション
 - ビジネスロジック処理
 - データベースアクセス
-- レスポンス生成（HTML / JSON）
+- レスポンス生成（HTML）
 
 ---
 
@@ -106,7 +107,7 @@ flowchart LR
 
 | 項目             | 内容             |
 | ---------------- | ---------------- |
-| DBMS             | MySQL            |
+| DBMS             | PostgreSQL（Webデモ） |
 | 永続化方式       | RDB              |
 | トランザクション | ACID準拠         |
 | 制約             | PK / FK / UNIQUE |
@@ -159,32 +160,33 @@ flowchart LR
 
 ## 6.2 分析画面処理
 
-1. 画面ロード
-2. VueがAPIを呼び出す
-3. JSONデータ取得
-4. Chart.jsで描画
+1. Controllerが試験の閲覧権限を確認する。
+2. `ExamAnalysisService` が試験にひも付く学習記録と模試結果を集計する。
+3. Bladeが集計結果をJSONとしてHTMLに埋め込む。
+4. Vueが集計結果を読み取り、Chart.jsで描画する。
+
+[Controller](../../app/Http/Controllers/ExamAnalysisController.php) · [分析サービス](../../app/Services/ExamAnalysisService.php) · [Bladeテンプレート](../../resources/views/analysis/index.blade.php)
 
 ---
 
-# 7. インフラ構成（AWS予定）
+# 7. インフラ構成（Webデモ）
 
 | 項目           | 内容           |
 | -------------- | -------------- |
-| クラウド       | AWS            |
-| アプリ実行環境 | EC2 または ECS |
-| データベース   | RDS（MySQL）   |
-| ストレージ     | S3（将来拡張） |
-| SSL            | ACM            |
+| アプリ実行環境 | Render無料Webサービス・Docker |
+| データベース   | Neon無料プラン・PostgreSQL |
+| DB接続         | TLS、接続URLはRenderの環境変数に設定 |
+| 初期データ     | デモアカウント初回作成時に投入 |
 
 ---
 
-# 8. 可用性設計
+# 8. デモ環境の稼働と保存
 
 | 項目           | 方針               |
 | -------------- | ------------------ |
-| アプリ構成     | ステートレス設計   |
-| DBバックアップ | 日次バックアップ   |
-| 将来拡張       | オートスケール可能 |
+| アプリの休止 | アクセスがないとRenderが休止し、初回アクセスに時間がかかる |
+| 学習記録・模試結果 | Webサービスの再起動や再デプロイをまたいでPostgreSQLに保存 |
+| ログイン状態 | ファイルセッションを使用しているため、再起動後はログインし直すことがある |
 
 ---
 

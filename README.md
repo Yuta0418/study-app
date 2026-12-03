@@ -1,108 +1,83 @@
 # Study App
 
-資格試験学習の進捗管理と模試分析を行う Web アプリ。
-試験ごとの学習記録、模試結果、分析グラフを一元管理し、継続状況や学習傾向を可視化できる。
+資格試験の学習時間と模試結果を、試験ごとにまとめて振り返れる Web アプリです。直近の学習ペース、科目ごとの学習配分、模試の得点推移を確認し、次に何を学ぶか決めるために作りました。
 
-Blade ベースのアプリケーションとして構築しつつ、分析 UI では Vue + Chart.js を部分導入している。
+学習記録の入力、模試管理、分析画面、デモの公開環境まで、個人開発で実装しました。
 
-ポートフォリオ作成と学習目的を兼ねて開発したアプリで、まずは Web デモ版を無料公開する前提で作成。
-iOS / Android 版の展開と、`Free / Pro` のサブスクリプション化を想定。
+## Webデモ
 
-## URL
+- [デモのログイン画面](https://study-app-df4s.onrender.com/login)
+- メールアドレス `test@example.com`
+- パスワード `password`
 
-- Web デモ: https://study-app-df4s.onrender.com
-- デモ用アカウント
-    - email: `test@example.com`
-    - password: `password`
+ログイン後、「試験一覧」→「詳細」→「分析」を開くと、サンプルデータで学習時間と模試結果を確認できます。デモアカウントは共有です。個人情報の入力やログイン情報の変更はお控えください。しばらくアクセスがない場合は、起動に時間がかかることがあります。
 
-## 主な機能
+## 主な画面と機能
 
-- ユーザー登録 / ログイン / ログアウト
-- 試験の作成 / 一覧 / 編集 / 削除
-- 学習記録の作成 / 一覧 / 編集 / 削除
-- 模試結果の作成 / 一覧 / 編集 / 削除
-- 偏差値の任意登録
-- 試験ごとの分析ダッシュボード
-- プロフィール設定
-    - 名前
-    - メールアドレス
-    - 週間学習目標日数
-    - 1日の目標学習時間
-    - パスワード変更
-    - 退会
+```mermaid
+flowchart LR
+    Home["ログイン後のホーム"] --> List["試験一覧"]
+    List --> Exam["試験詳細"]
+    List --> Mock["模試結果の登録・確認"]
+    Exam --> Study["学習記録の登録・確認"]
+    Exam --> Analysis["分析ダッシュボード"]
+```
 
-## 分析機能
+- **試験一覧・詳細** — 試験日、合格基準、目標得点を管理し、試験ごとの学習状況や模試を開けます。
+- **学習記録** — 学習日、科目、時間、メモを記録します。試験一覧では全試験の学習時間も確認できます。
+- **模試結果** — 受験日、科目別得点、任意の偏差値を登録し、結果を見返せます。
+- **分析ダッシュボード** — 直近7日・月別の学習時間、週間目標への進捗、科目ごとの学習配分、模試の得点推移を確認できます。
+- **プロフィール設定** — 学習目標、アカウント情報やパスワードを変更できます。
 
-- 月別学習時間
-- 直近 7 日の学習時間
-- 継続指標
-- 最新模試の科目別レーダーチャート
-- 模試推移
-- 科目別学習時間
-- 試験一覧での全試験合計サマリー
+## 工夫した点
 
-## 使用技術
+- **試験ごとに記録と分析をつなぐ。** 学習記録と模試結果を試験にひも付け、同じ試験の学習ペースと得点推移をまとめて確認できるようにしました。
+- **分析部分にVueを導入。** 通常画面はBladeで描画し、分析ではLaravelのServiceが集計したデータをBlade経由でVueに渡し、Chart.jsで表示します。[集計処理](app/Services/ExamAnalysisService.php) · [分析画面](resources/views/analysis/index.blade.php)
+- **公開デモの記録を再起動後も保持。** RenderではWebアプリを動かし、データはNeonのPostgreSQLへ保存します。起動時は未適用のマイグレーションを実行し、サンプルデータはデモアカウントの初回作成時だけ投入します。[起動処理](Dockerfile) · [初期データ](database/seeders/DemoDataSeeder.php)
 
-- PHP 8.2+
-- Laravel 12
-- Laravel Breeze
-- Blade
-- Vue.js
-- Tailwind CSS
-- Chart.js
-- MySQL
-- Vite
+## 技術構成
 
-## 画面イメージ
-
-- ダッシュボード
-- 試験一覧
-- 試験詳細
-- 模試管理
-- 分析ダッシュボード
-- プロフィール設定
-
-スクリーンショットは今後追加予定です。
+- Webアプリ — PHP 8.4（デモ環境）、Laravel 12、Laravel Breeze
+- 画面 — Blade、Vue、Chart.js、Tailwind CSS、Vite
+- 公開デモ — Render（Docker）、Neon（PostgreSQL）
+- ローカル — SQLite（既定）またはMySQL
 
 ## ドキュメント
 
-要件定義書・設計書は `docs` 配下で管理。
-
-- [要件定義書](docs/01_requirements.md)
-- [機能一覧](docs/basic_design/01_function_list.md)
-- [画面設計](docs/basic_design/02_screen_design.md)
+- [要件定義書](docs/01_requirements.md) · [機能一覧](docs/basic_design/01_function_list.md) · [画面設計](docs/basic_design/02_screen_design.md)
+- [システム構成と分析処理](docs/basic_design/04_system_architecture.md)
 - [DB設計](docs/basic_design/03_database_design.md)
 - [DB詳細設計](docs/basic_design/06_database_design.md)
 - [詳細設計](docs/detailed_design/08_internal_design.md)
 
-## フロントアセット
+## ローカルで起動する
 
-- 開発中は `npm run dev` で Vite 開発サーバーを起動
-- `npm run dev` を停止すると開発用アセットは反映されない
-- 停止後も見た目を維持したい場合は `npm run build` を実行して `public/build` を生成する
+初回セットアップには PHP 8.4、Composer、Node.js 22 が必要です。新規クローンではSQLiteで起動できます。
+
+```bash
+cp .env.example .env
+touch database/database.sqlite
+composer setup
+php artisan db:seed
+php artisan serve
+```
+
+`http://127.0.0.1:8000` を開き、上記のデモアカウントでログインします。フロントエンドの編集時は別ターミナルで `npm run dev` を実行します。
 
 ## Render での注意点
 
 - Web デモは Render の free プランで公開している
 - 15 分程度アクセスがないとサービスがスリープし、次回アクセス時は起動まで約 1 分かかることがある
-- Web デモのデータは、再起動や再デプロイをまたいで保持できる PostgreSQL に保存する。Render 無料 Web サービスのローカルファイルはスリープ・再起動・再デプロイで失われる
+- Web デモのデータは Neon の PostgreSQL に保存する。Render 無料 Web サービスのローカルファイルはスリープ・再起動・再デプロイで失われる
 - Render の環境変数に `DB_CONNECTION=pgsql`、`DB_SSLMODE=require`、永続 PostgreSQL の接続 URL を `DB_URL` として設定する。接続 URL はリポジトリに保存しない
 - 起動時は未適用のマイグレーションのみを実行し、デモアカウントを初めて作成するときにサンプルデータを投入する
 - 既存の SQLite データは PostgreSQL への切り替えで自動移行されない。保存したいデータが残っている場合は、切り替え前にバックアップと移行が必要
 
 ## 今後の方針
 
-- README / 画面イメージ / ドキュメントを整備してポートフォリオ化
-- iOS / Android 版へ展開
-
-## 工夫した点
-
-- Controller / Service / Model の責務分離
-- 試験単位での学習記録・模試管理の一貫した導線設計
-- Blade ベースを維持しつつ、分析 UI のみ Vue + Chart.js を部分導入
-- プロフィール設定と分析指標をつなげた目標管理
+- 試験一覧・学習記録・分析ダッシュボードの実画面キャプチャを追加する
+- iOS / Android 版を別リポジトリで開発中。ストア公開に向けて準備を進める
 
 ## ライセンス
 
-本リポジトリはポートフォリオ用途で公開予定。
-必要に応じてライセンスは別途整理するが、現状は特に指定なし。
+本リポジトリはポートフォリオ用途で公開しています。
