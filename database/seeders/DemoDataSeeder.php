@@ -17,6 +17,11 @@ class DemoDataSeeder extends Seeder
      */
     public function run(): void
     {
+        DB::transaction(fn () => $this->seedDemoAccount());
+    }
+
+    private function seedDemoAccount(): void
+    {
         $user = User::firstOrCreate(
             ['email' => 'test@example.com'],
             [
@@ -24,6 +29,10 @@ class DemoDataSeeder extends Seeder
                 'password' => Hash::make('password'),
             ]
         );
+
+        if (! $user->wasRecentlyCreated) {
+            return;
+        }
 
         $examDefinitions = [
             [
@@ -47,26 +56,13 @@ class DemoDataSeeder extends Seeder
         ];
 
         foreach ($examDefinitions as $examIndex => $definition) {
-            $exam = Exam::updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'name' => $definition['name'],
-                ],
-                [
+            $exam = Exam::create([
+                'user_id' => $user->id,
+                'name' => $definition['name'],
                 'exam_date' => $definition['exam_date'],
                 'passing_score' => 280 + ($examIndex * 20),
                 'target_score' => 320 + ($examIndex * 20),
-                ]
-            );
-
-            $mockExamIds = MockExam::where('exam_id', $exam->id)->pluck('id');
-
-            if ($mockExamIds->isNotEmpty()) {
-                DB::table('mock_subject_scores')->whereIn('mock_exam_id', $mockExamIds)->delete();
-            }
-
-            DB::table('mock_exams')->where('exam_id', $exam->id)->delete();
-            DB::table('study_records')->where('exam_id', $exam->id)->delete();
+            ]);
 
             $this->seedStudyRecords($user->id, $exam, $definition['subjects'], $examIndex);
             $this->seedMockExams($exam, $definition['subjects'], $definition['mock_names'], $examIndex);
